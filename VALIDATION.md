@@ -19,7 +19,7 @@ Checks performed on Fedora KDE Plasma Wayland, 2026-12-19:
   measurement's resolution. These are not guaranteed steady-state bounds or
   Android/application resource measurements.
 
-GitHub also passed the same automated checks: https://github.com/akshay-abraham/waydroid-on-demand/actions/runs/50468806755
+GitHub also passed the updated automated checks: https://github.com/akshay-abraham/waydroid-on-demand/actions/runs/50471269427
 
 Additional live findings and fixes:
 
@@ -32,14 +32,16 @@ Additional live findings and fixes:
 - The user reported SurfaceFlinger crashes and flickering. System coredump metadata
   confirmed ABRT and SEGV failures, including failures before portrait resizing.
   Runtime forced resizing has been removed. Single-window compatibility with
-  portrait dimensions set before boot is now the default, pending a live retry.
+  portrait dimensions set before boot is now the default. A live retry completed
+  boot in approximately 56 seconds, confirmed an Economist window and an empty
+  pending queue, and produced no new SurfaceFlinger coredump during observation.
 - The KDialog window was opened, updated and closed on the real desktop.
 - Four installer tests cover configuration preservation, activation reload,
   portrait geometry selection and display-tool fallback.
 
 Not yet verified:
 
-- Stable single-window portrait startup after applying the updated installer.
+- Long-term display stability beyond the observed successful cold start.
 - Android internet connectivity: the supplied ping diagnostic ran while Android
   was stopped, so it did not establish whether routing or DNS is failing.
 

@@ -26,12 +26,12 @@ Project: `~/waydroid-on-demand`.
 ## Desktop validation
 
 - [x] Install initial integration.
-- [ ] Apply updated single-window portrait configuration and startup dialog.
+- [x] Apply updated single-window portrait configuration and startup dialog.
 - [x] Start Economist from the new shortcut (D-Bus discovery fixed).
 - [ ] Verify minimizing keeps Android running and closing the last window stops it.
-- [ ] Verify stable Economist-only startup after SurfaceFlinger crashes.
+- [x] Observe Economist-only cold start in single-window mode without a new SurfaceFlinger crash (limited observation).
 - [ ] Diagnose Android internet connectivity after stable startup.
 - [x] Build and live-test the simple KDialog startup/log window.
 - [x] Measure controller memory and CPU on the real session (brief idle sample; see VALIDATION.md).
 
-The initial integration is installed. The new display compatibility settings require rerunning the installer with administrator authentication.
+The updated integration is installed. Android is running in single-window portrait mode; internet diagnosis remains pending.
