@@ -127,6 +127,29 @@ have startup deadlines; system commands have timeouts. Logs rotate at about
 
 ## Diagnostics
 
+### Dual-GPU laptops
+
+Waydroid can automatically choose the lowest numbered render node even when that
+node belongs to an unsuitable discrete GPU. To explicitly select a detected Intel
+GPU and remove conflicting software-rendering overrides:
+
+```bash
+python3 graphics.py intel
+```
+
+This stops Android, saves a separate graphics backup, updates only the DRM/GPU
+settings, and regenerates Waydroid's configuration. Houdini and app data are
+preserved. Restore the previous graphics settings with:
+
+```bash
+python3 graphics.py restore
+```
+
+This GPU selection is separate from launcher installation and stays in place if
+the launcher is uninstalled. It is not automatically applied on other machines.
+
+### Status and logs
+
 ```bash
 ~/.local/share/waydroid-on-demand/waydroid-on-demand status
 tail -n 80 ~/.local/state/waydroid-on-demand/controller.log

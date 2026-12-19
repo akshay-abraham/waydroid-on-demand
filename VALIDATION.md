@@ -40,6 +40,16 @@ Additional live findings and fixes:
 - The KDialog window was opened, updated and closed on the real desktop.
 - Four installer tests cover configuration preservation, activation reload,
   portrait geometry selection and display-tool fallback.
+- After restoring native display dimensions, Android reported an unresponsive
+  System UI. Host measurements showed memory pressure and heavy Economist CPU use.
+  Generated properties mixed NVIDIA/Nouveau Vulkan on renderD128 with SwiftShader
+  EGL. Sysfs identified the primary Intel i915 GPU as renderD129. The new GPU
+  selector pins that detected Intel node and removes conflicting overrides.
+- Two additional temporary-file tests cover Intel selection, ignoring a lower
+  numbered Nouveau node, configuration preservation, repeated apply, restore,
+  and refusing to modify configuration when no suitable Intel node exists.
+- On the live host, applying Intel selection generated `gbm`, `mesa`, and
+  `intel_hasvk` with renderD129, preserving Houdini. Live startup is being checked.
 
 Not yet verified:
 
