@@ -1,0 +1,158 @@
+# Waydroid on demand
+
+Open an Android app from KDE's application menu. Start Waydroid when needed and
+stop it 15 seconds after the last Android window closes.
+
+Built for **KDE Plasma 6 on Wayland**, initially tested on Fedora. The controller
+is a Rust binary; KDE runs a small JavaScript window listener. Python is used only
+by the installer, not by the running controller. Waydroid itself has its own Python
+components, which this project does not replace.
+
+## Behavior
+
+- Opening a managed shortcut starts the Waydroid system service and launches the app.
+- Additional apps share the same Android container.
+- Minimized windows and windows on other desktops keep Android running.
+- Closing the last Android window starts a 15-second shutdown delay.
+- Reopening an app during that delay cancels shutdown.
+- Closing Audible stops playback when Android shuts down. Minimize it to keep listening.
+- The controller exits after shutdown. Nothing from this project runs at login or boot.
+- Missing or stale KDE reports never authorize shutdown. Android is left running.
+
+This automates resource use between app sessions. It does not improve Android's
+rendering speed or remove the costs of software graphics and ARM translation.
+
+## Requirements
+
+- KDE Plasma 6, Wayland, an initialized and working Waydroid installation.
+- Rust 1.88 or newer and Cargo to build the executable.
+- Python 3 and its `dbus` and GObject bindings for the installer. Fedora's Waydroid
+  installation normally provides these.
+- `sudo` for the one-time system configuration.
+
+Apps and their APKs are not distributed by this project.
+
+## Build and check
+
+```bash
+cargo test --locked --manifest-path rust/app/Cargo.toml
+cargo clippy --locked --manifest-path rust/app/Cargo.toml --all-targets -- -D warnings
+cargo fmt --manifest-path rust/app/Cargo.toml --check
+cargo build --locked --release --manifest-path rust/app/Cargo.toml
+```
+
+## Install
+
+Close or save work in Android first: installation stops Android once to enable
+separate desktop windows.
+
+```bash
+python3 install.py
+```
+
+Run this as your desktop user, **not with `sudo`**. It requests administrator
+permission only for the system changes.
+
+Then search your application menu for **Economist (on demand)** or
+**Audible (on demand)**. Pin these shortcuts rather than the original Android
+shortcuts. Audible's shortcut is created only if the app is already installed.
+
+After installing Audible later:
+
+```bash
+~/.local/share/waydroid-on-demand/waydroid-on-demand refresh
+```
+
+Register any other installed Android app by package name:
+
+```bash
+~/.local/share/waydroid-on-demand/waydroid-on-demand refresh com.example.app
+```
+
+Waydroid regenerates its own shortcuts on startup. This project uses separate
+`on-demand.*.desktop` files so those updates cannot overwrite its launch commands.
+
+## What installation changes
+
+- Installs the controller and window listener under `~/.local/share/waydroid-on-demand/`.
+- Adds a user D-Bus activation file under `~/.local/share/dbus-1/services/`.
+- Adds the app shortcuts under `~/.local/share/applications/`.
+- Enables `persist.waydroid.multi_windows` in `/var/lib/waydroid/waydroid.cfg`.
+- Disables Waydroid's automatic container suspend while apps are open, so its
+  display timeout cannot freeze minimized audio playback. This controller handles
+  stopping Android after the last window closes.
+- Preserves all other configuration, including SwiftShader and Houdini properties.
+- Saves the previous configuration as `/var/lib/waydroid/waydroid.cfg.before-on-demand`.
+- Disables `waydroid-container.service` at boot.
+- Adds `/etc/polkit-1/rules.d/49-waydroid-on-demand.rules`.
+
+The Polkit rule permits the installing user's **active local desktop session** to
+start and stop **only** `waydroid-container.service`, without a password. It grants
+no general shell, arbitrary command, other service, or service-editing permission.
+There is no additional privileged resident daemon.
+
+## How it works
+
+```text
+App shortcut → D-Bus activation → Rust controller → existing Waydroid service
+                                      ↑
+                         KDE window events + heartbeat
+                                      ↓
+               no Android windows for 15 seconds → stop → exit
+```
+
+KDE reports actual window IDs and app classes, including minimized windows. The
+controller counts all Android windows, not only the first app it launches.
+Android processes may survive window closure, so process counts are not used.
+
+The listener also sends a snapshot every three seconds. This detects a broken
+monitor and repairs snapshots taken during window-removal signals. The controller
+uses a bounded event channel, coalesces duplicate startup requests, and waits for
+the first app window before dispatching another startup request. Launch commands
+have startup deadlines; system commands have timeouts. Logs rotate at about
+500 KB with one backup. Application code forbids `unsafe` Rust.
+
+## Diagnostics
+
+```bash
+~/.local/share/waydroid-on-demand/waydroid-on-demand status
+tail -n 80 ~/.local/state/waydroid-on-demand/controller.log
+journalctl --user -t waydroid-on-demand -n 80 --no-pager
+waydroid status
+systemctl is-active waydroid-container.service
+systemctl is-enabled waydroid-container.service
+```
+
+`status` does not start the helper if it is stopped. To stop only the controller
+and leave Android alone, use the same command with `quit` instead of `status`.
+
+If monitoring fails, stop Android manually when convenient:
+
+```bash
+waydroid session stop
+sudo systemctl stop waydroid-container
+```
+
+## Uninstall
+
+From this source directory:
+
+```bash
+python3 install.py --uninstall
+```
+
+Uninstall stops Android, removes this project's launchers, activation file,
+controller and Polkit rule, and restores the previous multi-window and suspend properties.
+Your Android apps, downloaded books, application data, graphics settings, and ARM
+translation remain installed. Boot startup remains disabled.
+
+## Validation limits
+
+Automated tests cover lifecycle decisions and controller input handling. Actual
+KDE window tracking, app startup, playback, and shutdown must also be checked on
+the target desktop. New Waydroid image versions may have separate multi-window
+compatibility issues. This project does not claim compatibility with every app,
+Waydroid release, desktop, GPU, or Android media service.
+
+The uninstalled Python draft is retained under `rust/reference/` solely for
+behavioral comparison. It is not installed or used as a runtime fallback.
