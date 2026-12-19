@@ -32,16 +32,18 @@ Additional live findings and fixes:
 - The user reported SurfaceFlinger crashes and flickering. System coredump metadata
   confirmed ABRT and SEGV failures, including failures before portrait resizing.
   Runtime forced resizing has been removed. Single-window compatibility with
-  portrait dimensions set before boot is now the default. A live retry completed
-  boot in approximately 56 seconds, confirmed an Economist window and an empty
-  pending queue, and produced no new SurfaceFlinger coredump during observation.
+  A single-window portrait retry completed boot in approximately 56 seconds and
+  initially opened Economist, but the user subsequently reported further composer
+  and SurfaceFlinger crashes. The brief observation was insufficient to establish
+  stability. Default installation now restores the original display dimensions;
+  portrait sizing is explicit opt-in. Baseline display retesting is in progress.
 - The KDialog window was opened, updated and closed on the real desktop.
 - Four installer tests cover configuration preservation, activation reload,
   portrait geometry selection and display-tool fallback.
 
 Not yet verified:
 
-- Long-term display stability beyond the observed successful cold start.
+- Display stability with the original dimensions restored after the reboot.
 - Android internet connectivity: the supplied ping diagnostic ran while Android
   was stopped, so it did not establish whether routing or DNS is failing.
 

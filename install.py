@@ -54,6 +54,8 @@ def main():
     parser.add_argument('--uninstall', action='store_true')
     parser.add_argument('--multi-window', action='store_true',
                         help='Enable separate Android windows (may trigger Waydroid display crashes)')
+    parser.add_argument('--portrait', action='store_true',
+                        help='Override Android display dimensions; leave off when diagnosing graphics crashes')
     args = parser.parse_args()
     if os.geteuid() == 0:
         parser.error('Run as your regular user. The script requests sudo for specific steps.')
@@ -87,8 +89,9 @@ def main():
     if bus.name_has_owner('local.WaydroidOnDemand'):
         run([TARGET / 'waydroid-on-demand', 'quit'])
     mode = 'multi-window' if args.multi_window else 'single-window'
-    width, height = portrait_size()
-    print(f'Setup will close Android apps, use {mode} mode at {width}×{height}, and disable Android at boot.', flush=True)
+    width, height = portrait_size() if args.portrait else ('native', 'native')
+    dimensions = f'{width}×{height}' if args.portrait else 'the original display dimensions'
+    print(f'Setup will close Android apps, use {mode} mode with {dimensions}, and disable Android at boot.', flush=True)
     run(['sudo', '-v'])
     run(['/usr/bin/waydroid', 'session', 'stop'], check=False)
     run(['sudo', '/usr/bin/systemctl', 'stop', 'waydroid-container.service'])

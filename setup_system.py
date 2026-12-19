@@ -12,11 +12,12 @@ CFG = Path('/var/lib/waydroid/waydroid.cfg')
 BACKUP = Path('/var/lib/waydroid/waydroid.cfg.before-on-demand')
 RULE = Path('/etc/polkit-1/rules.d/49-waydroid-on-demand.rules')
 KEY = 'persist.waydroid.multi_windows'
-SETTINGS = {KEY: 'false', 'persist.waydroid.suspend': 'false',
-            'persist.waydroid.width': '480', 'persist.waydroid.height': '720'}
+SETTINGS = {KEY: 'false', 'persist.waydroid.suspend': 'false'}
+DISPLAY_KEYS = ('persist.waydroid.width', 'persist.waydroid.height')
+MANAGED_KEYS = (*SETTINGS, *DISPLAY_KEYS)
 
 
-def system_install(action, username, mode='single-window', width='480', height='720'):
+def system_install(action, username, mode='single-window', width='native', height='native'):
     if os.geteuid() != 0:
         raise SystemExit('Run this installer step with sudo.')
     user = pwd.getpwnam(username)
@@ -31,14 +32,25 @@ def system_install(action, username, mode='single-window', width='480', height='
     if action == 'install':
         if mode not in ('single-window', 'multi-window'):
             raise SystemExit('Expected single-window or multi-window')
-        if not (160 <= int(width) <= 9999 and 160 <= int(height) <= 9999):
+        native_size = width == height == 'native'
+        if not native_size and not (160 <= int(width) <= 9999 and 160 <= int(height) <= 9999):
             raise SystemExit('Android display dimensions are outside supported bounds.')
         if not BACKUP.exists():
             shutil.copy2(CFG, BACKUP)
         cfg['properties'].update(SETTINGS)
         cfg['properties'][KEY] = 'true' if mode == 'multi-window' else 'false'
-        cfg['properties']['persist.waydroid.width'] = str(int(width))
-        cfg['properties']['persist.waydroid.height'] = str(int(height))
+        if native_size:
+            previous = configparser.ConfigParser(interpolation=None)
+            previous.read(BACKUP)
+            for key in DISPLAY_KEYS:
+                old = previous.get('properties', key, fallback=None)
+                if old is None:
+                    cfg.remove_option('properties', key)
+                else:
+                    cfg['properties'][key] = old
+        else:
+            cfg['properties']['persist.waydroid.width'] = str(int(width))
+            cfg['properties']['persist.waydroid.height'] = str(int(height))
         RULE.write_text('''// Installed by Waydroid On Demand. No other service or action is allowed.
 function waydroidDesktopUser(subject) {
     if (subject.user !== USERNAME) return false;
@@ -71,7 +83,7 @@ polkit.addRule(function(action, subject) {
         if BACKUP.exists():
             previous = configparser.ConfigParser(interpolation=None)
             previous.read(BACKUP)
-            for key in SETTINGS:
+            for key in MANAGED_KEYS:
                 old = previous.get('properties', key, fallback=None)
                 if old is None:
                     cfg.remove_option('properties', key)

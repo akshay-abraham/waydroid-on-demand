@@ -15,8 +15,9 @@ components, which this project does not replace.
 
 - Opening a managed shortcut starts the Waydroid system service and launches the app.
 - The default shortcut is Economist. Android uses one shared window for compatibility.
-- Portrait dimensions are chosen before Android boots, with room for the desktop
-  panel and window frame. No script forces a resize on a running Android display.
+- The original display dimensions are preserved by default. No script forces a
+  resize on a running Android display. Optional portrait sizing is available with
+  `python3 install.py --portrait` for systems where that display configuration works.
 - Minimized windows and windows on other desktops keep Android running.
 - Closing the last Android window starts a 15-second shutdown delay.
 - Reopening an app during that delay cancels shutdown.
@@ -87,8 +88,9 @@ Waydroid regenerates its own shortcuts on startup. This project uses separate
 - Disables `persist.waydroid.multi_windows` in `/var/lib/waydroid/waydroid.cfg`.
   Separate Android windows are opt-in with `python3 install.py --multi-window`.
   Some Waydroid images have launch/resize loops that crash SurfaceFlinger in that mode.
-- Sets portrait `persist.waydroid.width` and `persist.waydroid.height` based on the
-  current display (480 pixels wide on a typical laptop); uninstall restores both.
+- Restores the original `persist.waydroid.width` and `persist.waydroid.height`
+  values from the first installation backup, removing this tool's later size
+  overrides. `--portrait` explicitly opts into dimensions based on the current screen.
 - Disables Waydroid's automatic container suspend while apps are open, so its
   display timeout cannot freeze minimized audio playback. This controller handles
   stopping Android after the last window closes.

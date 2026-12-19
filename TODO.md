@@ -29,9 +29,11 @@ Project: `~/waydroid-on-demand`.
 - [x] Apply updated single-window portrait configuration and startup dialog.
 - [x] Start Economist from the new shortcut (D-Bus discovery fixed).
 - [ ] Verify minimizing keeps Android running and closing the last window stops it.
-- [x] Observe Economist-only cold start in single-window mode without a new SurfaceFlinger crash (limited observation).
+- [ ] Verify sustained Economist startup with original display dimensions; the
+  short portrait-mode check was followed by further compositor crashes.
 - [ ] Diagnose Android internet connectivity after stable startup.
 - [x] Build and live-test the simple KDialog startup/log window.
 - [x] Measure controller memory and CPU on the real session (brief idle sample; see VALIDATION.md).
 
-The updated integration is installed. Android is running in single-window portrait mode; internet diagnosis remains pending.
+The updated integration is installed. Portrait overrides have been removed for
+display recovery. Internet diagnosis and a sustained stability check remain pending.
