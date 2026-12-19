@@ -20,8 +20,8 @@ Project: `~/waydroid-on-demand`.
 - [x] Update installer to deploy the Rust binary.
 - [x] Preserve working graphics/ARM settings and verify rollback.
 - [x] Add README, license, automated checks, and install/uninstall documentation.
-- [x] Create private GitHub repository.
-- [ ] Push the checked source and verify GitHub checks.
+- [x] Create GitHub repository and make it public at the user's request.
+- [x] Push the checked source and verify GitHub checks (run 50468806755 passed).
 
 ## Desktop validation
 

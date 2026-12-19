@@ -19,6 +19,8 @@ Checks performed on Fedora KDE Plasma Wayland, 2026-12-19:
   measurement's resolution. These are not guaranteed steady-state bounds or
   Android/application resource measurements.
 
+GitHub also passed the same automated checks: https://github.com/akshay-abraham/waydroid-on-demand/actions/runs/50468806755
+
 Not yet verified:
 
 - Installing the Polkit rule and modified Waydroid properties on the live system.

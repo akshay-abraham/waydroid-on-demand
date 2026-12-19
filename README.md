@@ -53,6 +53,14 @@ python3 install.py
 Run this as your desktop user, **not with `sudo`**. It requests administrator
 permission only for the system changes.
 
+For a fresh checkout:
+
+```bash
+git clone https://github.com/akshay-abraham/waydroid-on-demand.git
+cd waydroid-on-demand
+python3 install.py
+```
+
 Then search your application menu for **Economist (on demand)** or
 **Audible (on demand)**. Pin these shortcuts rather than the original Android
 shortcuts. Audible's shortcut is created only if the app is already installed.
