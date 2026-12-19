@@ -31,9 +31,14 @@ Project: `~/waydroid-on-demand`.
 - [ ] Verify minimizing keeps Android running and closing the last window stops it.
 - [ ] Verify sustained Economist startup with original display dimensions; the
   short portrait-mode check was followed by further compositor crashes.
-- [ ] Diagnose Android internet connectivity after stable startup.
+- [x] Select the Intel GPU and confirm the user can open Economist successfully.
+- [x] Confirm Android internet connectivity works after the GPU fix and router restart.
+- [x] Identify quiet audio: Android media volume was 5/15 while Linux playback was
+  at 100%; document the Android media-volume adjustment.
 - [x] Build and live-test the simple KDialog startup/log window.
 - [x] Measure controller memory and CPU on the real session (brief idle sample; see VALIDATION.md).
 
-The updated integration is installed. Portrait overrides have been removed for
-display recovery. Internet diagnosis and a sustained stability check remain pending.
+The updated integration is installed with original display dimensions and the
+Intel GPU selected. The user confirms Economist and internet work, and the
+unresponsive-app dialog cleared after reopening. Sustained stability and the
+minimize/last-window-close lifecycle checks remain pending.

@@ -148,6 +148,25 @@ python3 graphics.py restore
 This GPU selection is separate from launcher installation and stays in place if
 the launcher is uninstalled. It is not automatically applied on other machines.
 
+### Quiet audio
+
+Android has its own media volume in addition to the Linux output and application
+volume. While audio is playing, check Android's current level and allowed range:
+
+```bash
+sudo waydroid shell -- cmd media_session volume --stream 3 --get
+```
+
+On the tested installation, Android was at 5 out of 15 even though Linux and the
+Waydroid playback stream were at 100%. Raise Android's media volume to a level
+within the reported range, for example:
+
+```bash
+sudo waydroid shell -- cmd media_session volume --stream 3 --set 12
+```
+
+Listen and adjust as needed. The launcher does not change volume automatically.
+
 ### Status and logs
 
 ```bash

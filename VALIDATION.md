@@ -19,7 +19,7 @@ Checks performed on Fedora KDE Plasma Wayland, 2026-12-19:
   measurement's resolution. These are not guaranteed steady-state bounds or
   Android/application resource measurements.
 
-GitHub also passed the updated automated checks: https://github.com/akshay-abraham/waydroid-on-demand/actions/runs/50471269427
+GitHub also passed the updated automated checks: https://github.com/akshay-abraham/waydroid-on-demand/actions/runs/50472839640
 
 Additional live findings and fixes:
 
@@ -31,12 +31,12 @@ Additional live findings and fixes:
   than exiting, and pauses automatic shutdown while reports are stale.
 - The user reported SurfaceFlinger crashes and flickering. System coredump metadata
   confirmed ABRT and SEGV failures, including failures before portrait resizing.
-  Runtime forced resizing has been removed. Single-window compatibility with
-  A single-window portrait retry completed boot in approximately 56 seconds and
+  Runtime forced resizing has been removed. A single-window portrait retry
+  completed boot in approximately 56 seconds and
   initially opened Economist, but the user subsequently reported further composer
   and SurfaceFlinger crashes. The brief observation was insufficient to establish
   stability. Default installation now restores the original display dimensions;
-  portrait sizing is explicit opt-in. Baseline display retesting is in progress.
+  portrait sizing is explicit opt-in.
 - The KDialog window was opened, updated and closed on the real desktop.
 - Four installer tests cover configuration preservation, activation reload,
   portrait geometry selection and display-tool fallback.
@@ -49,14 +49,21 @@ Additional live findings and fixes:
   numbered Nouveau node, configuration preservation, repeated apply, restore,
   and refusing to modify configuration when no suitable Intel node exists.
 - On the live host, applying Intel selection generated `gbm`, `mesa`, and
-  `intel_hasvk` with renderD129, preserving Houdini. Live startup is being checked.
+  `intel_hasvk` with renderD129, preserving Houdini. The user subsequently confirmed
+  Economist opens and internet access works. The user also reported an
+  unresponsive-app dialog despite a usable app; it cleared after closing and
+  reopening. This does not establish the cause of that dialog or long-term stability.
+- During audio playback, the Linux output and Waydroid playback stream were at
+  100% and unmuted. The user ran Android's media-volume query, which reported
+  `volume is 5 in range [0..15]`. A manual adjustment to 12 was provided, with 15
+  available if needed. No automatic volume changes were added to the launcher.
 
 Not yet verified:
 
-- Display stability with the original dimensions restored after the reboot.
-- Android internet connectivity: the supplied ping diagnostic ran while Android
-  was stopped, so it did not establish whether routing or DNS is failing.
+- Sustained display stability with the original dimensions and Intel GPU selected.
+- Minimizing keeps Android running and closing the last window stops it on the
+  current installed configuration.
 
-Those checks require running `python3 install.py` with administrator
-authentication with Economist installed. Automated state-machine
-tests cover the decisions but do not substitute for those app checks.
+Those checks require observing the installed application on the target desktop.
+Automated state-machine tests cover the decisions but do not substitute for those
+app checks.
