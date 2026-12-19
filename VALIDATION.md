@@ -2,7 +2,7 @@
 
 Checks performed on Fedora KDE Plasma Wayland, 2026-12-19:
 
-- 19 Rust tests pass, including replay of 640 events recorded from the Python
+- 22 Rust tests pass, including replay of 640 events recorded from the Python
   lifecycle reference.
 - An isolated real D-Bus session verifies the controller's method signatures,
   JSON validation, package validation, and compositor-only window reports.
@@ -21,13 +21,28 @@ Checks performed on Fedora KDE Plasma Wayland, 2026-12-19:
 
 GitHub also passed the same automated checks: https://github.com/akshay-abraham/waydroid-on-demand/actions/runs/50468806755
 
+Additional live findings and fixes:
+
+- The initial service activation file was not discovered until the session bus was
+  reloaded. The installer now reloads D-Bus after writing it; a regression test
+  checks that the file exists before reload.
+- The installed launcher started Android and KDE reported an Economist window.
+- A slow cold start delayed KDE reports. The controller now keeps watching rather
+  than exiting, and pauses automatic shutdown while reports are stale.
+- The user reported SurfaceFlinger crashes and flickering. System coredump metadata
+  confirmed ABRT and SEGV failures, including failures before portrait resizing.
+  Runtime forced resizing has been removed. Single-window compatibility with
+  portrait dimensions set before boot is now the default, pending a live retry.
+- The KDialog window was opened, updated and closed on the real desktop.
+- Four installer tests cover configuration preservation, activation reload,
+  portrait geometry selection and display-tool fallback.
+
 Not yet verified:
 
-- Installing the Polkit rule and modified Waydroid properties on the live system.
-- Launching Economist from the installed managed shortcut.
-- Actual last-window shutdown and reopening after shutdown.
-- Concurrent Economist and Audible windows and minimized audio playback.
+- Stable single-window portrait startup after applying the updated installer.
+- Android internet connectivity: the supplied ping diagnostic ran while Android
+  was stopped, so it did not establish whether routing or DNS is failing.
 
 Those checks require running `python3 install.py` with administrator
-authentication and having both Android apps installed. Automated state-machine
+authentication with Economist installed. Automated state-machine
 tests cover the decisions but do not substitute for those app checks.

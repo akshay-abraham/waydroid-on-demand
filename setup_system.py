@@ -12,10 +12,11 @@ CFG = Path('/var/lib/waydroid/waydroid.cfg')
 BACKUP = Path('/var/lib/waydroid/waydroid.cfg.before-on-demand')
 RULE = Path('/etc/polkit-1/rules.d/49-waydroid-on-demand.rules')
 KEY = 'persist.waydroid.multi_windows'
-SETTINGS = {KEY: 'true', 'persist.waydroid.suspend': 'false'}
+SETTINGS = {KEY: 'false', 'persist.waydroid.suspend': 'false',
+            'persist.waydroid.width': '480', 'persist.waydroid.height': '720'}
 
 
-def system_install(action, username):
+def system_install(action, username, mode='single-window', width='480', height='720'):
     if os.geteuid() != 0:
         raise SystemExit('Run this installer step with sudo.')
     user = pwd.getpwnam(username)
@@ -28,9 +29,16 @@ def system_install(action, username):
     if not cfg.has_section('properties'):
         cfg.add_section('properties')
     if action == 'install':
+        if mode not in ('single-window', 'multi-window'):
+            raise SystemExit('Expected single-window or multi-window')
+        if not (160 <= int(width) <= 9999 and 160 <= int(height) <= 9999):
+            raise SystemExit('Android display dimensions are outside supported bounds.')
         if not BACKUP.exists():
             shutil.copy2(CFG, BACKUP)
         cfg['properties'].update(SETTINGS)
+        cfg['properties'][KEY] = 'true' if mode == 'multi-window' else 'false'
+        cfg['properties']['persist.waydroid.width'] = str(int(width))
+        cfg['properties']['persist.waydroid.height'] = str(int(height))
         RULE.write_text('''// Installed by Waydroid On Demand. No other service or action is allowed.
 function waydroidDesktopUser(subject) {
     if (subject.user !== USERNAME) return false;

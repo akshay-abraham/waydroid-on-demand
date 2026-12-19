@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 """Install or remove Waydroid On Demand for the current KDE desktop user."""
 import argparse
+import json
 import os
 from pathlib import Path
 import pwd
@@ -20,9 +21,39 @@ def run(argv, check=True):
     return subprocess.run([str(a) for a in argv], check=check)
 
 
+def install_activation(bus, binary, destination=ACTIVATION):
+    import shlex
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text('[D-BUS Service]\nName=local.WaydroidOnDemand\n'
+                           f'Exec={shlex.quote(str(binary))} daemon\n')
+    # A session bus may not watch a service directory created during this login.
+    # Explicit reload makes the newly installed name activatable immediately.
+    bus.call_blocking('org.freedesktop.DBus', '/org/freedesktop/DBus',
+                      'org.freedesktop.DBus', 'ReloadConfig', '', ())
+
+
+def portrait_size():
+    try:
+        result = subprocess.run(['kscreen-doctor', '-j'], check=True, capture_output=True,
+                                text=True, timeout=5)
+        outputs = [output for output in json.loads(result.stdout)['outputs']
+                   if output.get('enabled') and output.get('connected')]
+        screen = min(outputs, key=lambda output: output.get('priority', 999) or 999)
+        scale = float(screen.get('scale', 1))
+        width = min(480, int(screen['size']['width'] / scale) - 32)
+        height = int(screen['size']['height'] / scale) - 64
+        if width < 160 or height < 160 or width > 9999 or height > 9999:
+            raise ValueError('Unsupported display geometry')
+        return str(width), str(height)
+    except (OSError, subprocess.SubprocessError, KeyError, ValueError, TypeError, ZeroDivisionError):
+        return '480', '720'
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--uninstall', action='store_true')
+    parser.add_argument('--multi-window', action='store_true',
+                        help='Enable separate Android windows (may trigger Waydroid display crashes)')
     args = parser.parse_args()
     if os.geteuid() == 0:
         parser.error('Run as your regular user. The script requests sudo for specific steps.')
@@ -55,11 +86,13 @@ def main():
     run(['cargo', 'build', '--locked', '--release', '--manifest-path', SOURCE / 'rust/app/Cargo.toml'])
     if bus.name_has_owner('local.WaydroidOnDemand'):
         run([TARGET / 'waydroid-on-demand', 'quit'])
-    print('Setup will close Android apps, enable separate app windows, and disable Android at boot.', flush=True)
+    mode = 'multi-window' if args.multi_window else 'single-window'
+    width, height = portrait_size()
+    print(f'Setup will close Android apps, use {mode} mode at {width}×{height}, and disable Android at boot.', flush=True)
     run(['sudo', '-v'])
     run(['/usr/bin/waydroid', 'session', 'stop'], check=False)
     run(['sudo', '/usr/bin/systemctl', 'stop', 'waydroid-container.service'])
-    run(['sudo', '/usr/bin/python3', SOURCE / 'setup_system.py', 'install', username])
+    run(['sudo', '/usr/bin/python3', SOURCE / 'setup_system.py', 'install', username, mode, width, height])
     run(['sudo', '/usr/bin/waydroid', 'upgrade', '-o'])
     run(['sudo', '/usr/bin/systemctl', 'disable', 'waydroid-container.service'])
     TARGET.mkdir(parents=True, exist_ok=True)
@@ -68,17 +101,11 @@ def main():
             shutil.copy2(SOURCE / filename, TARGET / filename)
     shutil.copy2(BINARY, TARGET / 'waydroid-on-demand')
     (TARGET / 'waydroid-on-demand').chmod(0o755)
-    ACTIVATION.parent.mkdir(parents=True, exist_ok=True)
-    # D-Bus service Exec uses shell-style quoting; there is no shell evaluation.
-    import shlex
-    ACTIVATION.write_text('[D-BUS Service]\nName=local.WaydroidOnDemand\n'
-                          f'Exec={shlex.quote(str(TARGET / "waydroid-on-demand"))} daemon\n')
+    install_activation(bus, TARGET / 'waydroid-on-demand')
     run([TARGET / 'waydroid-on-demand', 'refresh'])
     if shutil.which('kbuildsycoca6'):
         run(['kbuildsycoca6', '--noincremental'], check=False)
     print('\nInstalled. Open Economist (on demand) from your application menu.')
-    print('After installing Audible, add its shortcut with:')
-    print(f'"{TARGET / "waydroid-on-demand"}" refresh')
 
 
 if __name__ == '__main__':

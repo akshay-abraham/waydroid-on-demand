@@ -4,20 +4,25 @@ Open an Android app from KDE's application menu. Start Waydroid when needed and
 stop it 15 seconds after the last Android window closes.
 
 Built for **KDE Plasma 6 on Wayland**, initially tested on Fedora. The controller
-is a Rust binary; KDE runs a small JavaScript window listener. Python is used only
+is a Rust binary; KDE runs a small JavaScript window listener. Startup feedback uses
+the existing KDialog utility: a progress indicator, status, and five recent live
+log lines. It closes when the app appears and displays an error if startup fails.
+Python is used only
 by the installer, not by the running controller. Waydroid itself has its own Python
 components, which this project does not replace.
 
 ## Behavior
 
 - Opening a managed shortcut starts the Waydroid system service and launches the app.
-- Additional apps share the same Android container.
+- The default shortcut is Economist. Android uses one shared window for compatibility.
+- Portrait dimensions are chosen before Android boots, with room for the desktop
+  panel and window frame. No script forces a resize on a running Android display.
 - Minimized windows and windows on other desktops keep Android running.
 - Closing the last Android window starts a 15-second shutdown delay.
 - Reopening an app during that delay cancels shutdown.
-- Closing Audible stops playback when Android shuts down. Minimize it to keep listening.
 - The controller exits after shutdown. Nothing from this project runs at login or boot.
-- Missing or stale KDE reports never authorize shutdown. Android is left running.
+- Missing or stale KDE reports never authorize shutdown. The controller keeps watching
+  through slow cold starts and resumes when KDE reports recover.
 
 This automates resource use between app sessions. It does not improve Android's
 rendering speed or remove the costs of software graphics and ARM translation.
@@ -25,7 +30,7 @@ rendering speed or remove the costs of software graphics and ARM translation.
 ## Requirements
 
 - KDE Plasma 6, Wayland, an initialized and working Waydroid installation.
-- Rust 1.88 or newer and Cargo to build the executable.
+- Rust 1.88 or newer and Cargo to build the executable; KDialog for startup feedback.
 - Python 3 and its `dbus` and GObject bindings for the installer. Fedora's Waydroid
   installation normally provides these.
 - `sudo` for the one-time system configuration.
@@ -43,8 +48,8 @@ cargo build --locked --release --manifest-path rust/app/Cargo.toml
 
 ## Install
 
-Close or save work in Android first: installation stops Android once to enable
-separate desktop windows.
+Close or save work in Android first: installation stops Android once to apply
+single-window compatibility mode.
 
 ```bash
 python3 install.py
@@ -61,15 +66,8 @@ cd waydroid-on-demand
 python3 install.py
 ```
 
-Then search your application menu for **Economist (on demand)** or
-**Audible (on demand)**. Pin these shortcuts rather than the original Android
-shortcuts. Audible's shortcut is created only if the app is already installed.
-
-After installing Audible later:
-
-```bash
-~/.local/share/waydroid-on-demand/waydroid-on-demand refresh
-```
+Then search your application menu for **Economist (on demand)**. Pin this shortcut
+rather than the original Android shortcut.
 
 Register any other installed Android app by package name:
 
@@ -83,9 +81,14 @@ Waydroid regenerates its own shortcuts on startup. This project uses separate
 ## What installation changes
 
 - Installs the controller and window listener under `~/.local/share/waydroid-on-demand/`.
-- Adds a user D-Bus activation file under `~/.local/share/dbus-1/services/`.
+- Adds a user D-Bus activation file under `~/.local/share/dbus-1/services/` and
+  reloads the session bus so the new launcher works immediately.
 - Adds the app shortcuts under `~/.local/share/applications/`.
-- Enables `persist.waydroid.multi_windows` in `/var/lib/waydroid/waydroid.cfg`.
+- Disables `persist.waydroid.multi_windows` in `/var/lib/waydroid/waydroid.cfg`.
+  Separate Android windows are opt-in with `python3 install.py --multi-window`.
+  Some Waydroid images have launch/resize loops that crash SurfaceFlinger in that mode.
+- Sets portrait `persist.waydroid.width` and `persist.waydroid.height` based on the
+  current display (480 pixels wide on a typical laptop); uninstall restores both.
 - Disables Waydroid's automatic container suspend while apps are open, so its
   display timeout cannot freeze minimized audio playback. This controller handles
   stopping Android after the last window closes.

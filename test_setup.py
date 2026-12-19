@@ -10,9 +10,37 @@ import unittest
 from unittest.mock import patch
 
 import setup_system
+import install
 
 
 class SetupTests(unittest.TestCase):
+    def test_portrait_size_uses_display_and_leaves_room_for_desktop(self):
+        import json
+        result = subprocess.CompletedProcess([], 0, json.dumps({'outputs': [
+            {'enabled': True, 'connected': True, 'priority': 1, 'scale': 1,
+             'size': {'width': 1366, 'height': 768}}]}))
+        with patch.object(install.subprocess, 'run', return_value=result):
+            self.assertEqual(install.portrait_size(), ('480', '704'))
+
+    def test_portrait_size_has_fallback_when_desktop_tool_is_missing(self):
+        with patch.object(install.subprocess, 'run', side_effect=FileNotFoundError):
+            self.assertEqual(install.portrait_size(), ('480', '720'))
+
+    def test_activation_file_is_written_before_session_bus_reload(self):
+        with tempfile.TemporaryDirectory() as directory:
+            destination = Path(directory) / 'new/services/local.WaydroidOnDemand.service'
+            calls = []
+            class Bus:
+                def call_blocking(self, *args):
+                    self_content = destination.read_text()
+                    self_test.assertIn('Name=local.WaydroidOnDemand', self_content)
+                    self_test.assertIn('Exec=/tmp/controller daemon', self_content)
+                    calls.append(args)
+            self_test = self
+            install.install_activation(Bus(), Path('/tmp/controller'), destination)
+            self.assertEqual(calls, [('org.freedesktop.DBus', '/org/freedesktop/DBus',
+                                     'org.freedesktop.DBus', 'ReloadConfig', '', ())])
+
     def test_install_and_remove_preserve_graphics_houdini_and_previous_window_setting(self):
         for previous in (None, 'false', 'true'):
             with self.subTest(previous=previous), tempfile.TemporaryDirectory() as directory:
@@ -34,8 +62,12 @@ class SetupTests(unittest.TestCase):
                     parsed.read(cfg)
                     self.assertEqual(parsed['properties']['ro.hardware.egl'], 'swiftshader')
                     self.assertEqual(parsed['properties']['ro.dalvik.vm.native.bridge'], 'libhoudini.so')
-                    self.assertEqual(parsed['properties'][setup_system.KEY], 'true')
+                    self.assertEqual(parsed['properties'][setup_system.KEY], 'false')
                     self.assertEqual(parsed['properties']['persist.waydroid.suspend'], 'false')
+                    setup_system.system_install('install', username, 'multi-window')
+                    mode_check = configparser.ConfigParser()
+                    mode_check.read(cfg)
+                    self.assertEqual(mode_check['properties'][setup_system.KEY], 'true')
                     self.assertIn('subject.local && subject.active', rule.read_text())
                     if shutil.which('node'):
                         subprocess.run(['node', str(Path(__file__).with_name('test_polkit.js')),

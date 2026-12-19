@@ -25,10 +25,13 @@ Project: `~/waydroid-on-demand`.
 
 ## Desktop validation
 
-- [ ] Install the reviewed integration (not installed yet).
-- [ ] Start Economist from the new shortcut.
+- [x] Install initial integration.
+- [ ] Apply updated single-window portrait configuration and startup dialog.
+- [x] Start Economist from the new shortcut (D-Bus discovery fixed).
 - [ ] Verify minimizing keeps Android running and closing the last window stops it.
-- [ ] Verify two apps share the same container (Audible installation pending).
+- [ ] Verify stable Economist-only startup after SurfaceFlinger crashes.
+- [ ] Diagnose Android internet connectivity after stable startup.
+- [x] Build and live-test the simple KDialog startup/log window.
 - [x] Measure controller memory and CPU on the real session (brief idle sample; see VALIDATION.md).
 
-Nothing in this project has been installed into the desktop or system yet.
+The initial integration is installed. The new display compatibility settings require rerunning the installer with administrator authentication.

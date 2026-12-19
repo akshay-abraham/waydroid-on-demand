@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 mod policy;
+mod progress;
 
 use anyhow::{Context, Result, bail};
 use policy::{Policy, Window};
@@ -23,6 +24,19 @@ const SCRIPT: &str = "waydroid-on-demand";
 const SERVICE: &str = "waydroid-container.service";
 const WAYDROID: &str = "/usr/bin/waydroid";
 type Environment = HashMap<String, String>;
+type LaunchStates = Arc<Mutex<HashMap<String, (String, String)>>>;
+
+fn phase(states: &LaunchStates, package: &str, state: &str, message: &str) {
+    if let Ok(mut states) = states.lock() {
+        if states.len() >= 32
+            && !states.contains_key(package)
+            && let Some(key) = states.keys().next().cloned()
+        {
+            states.remove(&key);
+        }
+        states.insert(package.to_owned(), (state.to_owned(), message.to_owned()));
+    }
+}
 
 fn data_home() -> Result<PathBuf> {
     if let Some(path) = env::var_os("XDG_DATA_HOME") {
@@ -158,10 +172,7 @@ fn refresh(selected: Option<&str>) -> Result<()> {
         }
         let fields = desktop_fields(&fs::read_to_string(&path)?);
         let title = fields.get("Name").map(String::as_str).unwrap_or(package);
-        let wanted = selected.map_or_else(
-            || package == "com.economist.lamarr" || title.to_ascii_lowercase().contains("audible"),
-            |p| p == package,
-        );
+        let wanted = selected.map_or_else(|| package == "com.economist.lamarr", |p| p == package);
         if !wanted {
             continue;
         }
@@ -180,7 +191,7 @@ fn refresh(selected: Option<&str>) -> Result<()> {
         bail!("No installed launcher found for that package");
     }
     if count == 0 {
-        println!("No installed Economist or Audible launcher found.");
+        println!("No installed Economist launcher found.");
     }
     Ok(())
 }
@@ -199,6 +210,7 @@ struct Api {
     stopping: Arc<AtomicBool>,
     busy: Arc<AtomicBool>,
     status: Arc<Mutex<String>>,
+    launches: LaunchStates,
 }
 
 #[zbus::interface(name = "local.WaydroidOnDemand", spawn = false)]
@@ -239,9 +251,23 @@ impl Api {
                     && value.len() < 4096
             })
             .collect();
+        phase(&self.launches, package, "queued", "Waiting for Android…");
         self.sender
             .try_send(Event::Launch(package.to_owned(), filtered))
-            .map_err(|e| zbus::fdo::Error::Failed(e.to_string()))
+            .map_err(|e| zbus::fdo::Error::Failed(e.to_string()))?;
+        Ok(())
+    }
+
+    fn progress(&self, package: &str) -> zbus::fdo::Result<String> {
+        let states = self
+            .launches
+            .lock()
+            .map_err(|_| zbus::fdo::Error::Failed("Startup status unavailable".into()))?;
+        let (state, message) = states
+            .get(package)
+            .cloned()
+            .unwrap_or_else(|| ("queued".into(), "Waiting for Android…".into()));
+        Ok(json!({"phase":state,"message":message}).to_string())
     }
 
     fn status(&self) -> zbus::fdo::Result<String> {
@@ -305,6 +331,8 @@ struct Runtime {
     stopping: Arc<AtomicBool>,
     status: Arc<Mutex<String>>,
     active: bool,
+    monitor_warned: bool,
+    launches: LaunchStates,
     clock: Instant,
 }
 
@@ -317,7 +345,14 @@ impl Runtime {
         let now = self.now();
         match event {
             Event::Snapshot(rows) => {
+                let requested: Vec<_> = self.policy.pending.keys().cloned().collect();
                 self.policy.snapshot(&rows, now);
+                for package in requested {
+                    if !self.policy.pending.contains_key(&package) {
+                        phase(&self.launches, &package, "ready", "App opened");
+                    }
+                }
+                self.monitor_warned = false;
                 if self
                     .awaiting
                     .as_ref()
@@ -347,6 +382,7 @@ impl Runtime {
                     Err(error) => {
                         self.policy.pending.remove(&package);
                         self.awaiting = None;
+                        phase(&self.launches, &package, "failed", &error);
                         notify(&format!("Could not open {package}: {error}"));
                     }
                 }
@@ -382,6 +418,12 @@ impl Runtime {
             notify(&format!(
                 "No window appeared for {package} within three minutes."
             ));
+            phase(
+                &self.launches,
+                &package,
+                "failed",
+                "The app did not open within three minutes.",
+            );
         }
         if !working
             && !stopping
@@ -390,6 +432,12 @@ impl Runtime {
             && let Some((package, environment)) = self.queue.pop_front()
         {
             self.policy.launch(&package, now);
+            phase(
+                &self.launches,
+                &package,
+                "starting",
+                "Starting Android and opening the app…",
+            );
             self.awaiting = Some(package.clone());
             self.busy.store(true, Ordering::SeqCst);
             let sender = sender.clone();
@@ -422,11 +470,11 @@ impl Runtime {
                              "stopping": self.stopping.load(Ordering::SeqCst)})
             .to_string();
         }
-        if !working && !stopping && now > 30 && !self.policy.healthy(now) {
+        if !working && !stopping && now > 30 && !self.policy.healthy(now) && !self.monitor_warned {
             notify(
-                "KDE window monitoring stopped. Android was left running for safety; reopen an on-demand shortcut to reconnect.",
+                "Waiting for KDE window reports. Android stays running; automatic shutdown is paused until monitoring recovers.",
             );
-            return true;
+            self.monitor_warned = true;
         }
         !self.active && now > 30
     }
@@ -463,12 +511,14 @@ fn daemon() -> Result<()> {
     let busy = Arc::new(AtomicBool::new(false));
     let stopping = Arc::new(AtomicBool::new(false));
     let status = Arc::new(Mutex::new("{\"starting\":true}".into()));
+    let launches: LaunchStates = Arc::default();
     let api = Api {
         sender: sender.clone(),
         compositor,
         busy: busy.clone(),
         stopping: stopping.clone(),
         status: status.clone(),
+        launches: launches.clone(),
     };
     let bus = Builder::session()?
         .name(NAME)?
@@ -487,6 +537,8 @@ fn daemon() -> Result<()> {
         stopping,
         status,
         active: false,
+        monitor_warned: false,
+        launches,
         clock: Instant::now(),
     };
     log("On-demand Rust controller started.");
@@ -521,6 +573,10 @@ fn client(action: &str, package: Option<&str>) -> Result<()> {
     match action {
         "launch" => {
             let package = package.context("launch requires an Android package name")?;
+            let fields = desktop_fields(&fs::read_to_string(desktop_path(package)?)?);
+            let title = fields.get("Name").map(String::as_str).unwrap_or(package);
+            let icon = fields.get("Icon").map(String::as_str).unwrap_or("waydroid");
+            let mut dialog = progress::Dialog::open(&bus, title, icon).ok();
             let environment: Environment = ["WAYLAND_DISPLAY", "DISPLAY", "XDG_CURRENT_DESKTOP"]
                 .into_iter()
                 .filter_map(|key| env::var(key).ok().map(|value| (key.to_owned(), value)))
@@ -529,13 +585,55 @@ fn client(action: &str, package: Option<&str>) -> Result<()> {
                 let result: zbus::Result<()> =
                     proxy(&bus)?.call("Launch", &(package, &environment));
                 match result {
-                    Ok(()) => return Ok(()),
+                    Ok(()) => {
+                        if let Some(dialog) = dialog.as_mut() {
+                            let start = Instant::now();
+                            loop {
+                                let state: String = match proxy(&bus)?.call("Progress", &(package,))
+                                {
+                                    Ok(value) => value,
+                                    Err(error) => {
+                                        dialog.fail(title, &error.to_string());
+                                        return Err(error.into());
+                                    }
+                                };
+                                let state: serde_json::Value = serde_json::from_str(&state)?;
+                                let message =
+                                    state["message"].as_str().unwrap_or("Starting the app…");
+                                match state["phase"].as_str() {
+                                    Some("ready") => return Ok(()),
+                                    Some("failed") => {
+                                        dialog.fail(title, message);
+                                        bail!("{message}");
+                                    }
+                                    _ => (),
+                                }
+                                if !dialog.update(message) {
+                                    return Ok(());
+                                }
+                                if start.elapsed() > Duration::from_secs(240) {
+                                    dialog.fail(
+                                        title,
+                                        "Startup took too long. Check the Android logs.",
+                                    );
+                                    bail!("Startup timed out");
+                                }
+                                thread::sleep(Duration::from_millis(500));
+                            }
+                        }
+                        return Ok(());
+                    }
                     Err(error)
                         if error.to_string().contains("Android is stopping") && attempt < 99 =>
                     {
                         thread::sleep(Duration::from_secs(1))
                     }
-                    Err(error) => return Err(error.into()),
+                    Err(error) => {
+                        if let Some(dialog) = dialog.as_mut() {
+                            dialog.fail(title, &error.to_string());
+                        }
+                        return Err(error.into());
+                    }
                 }
             }
         }
@@ -613,6 +711,8 @@ mod tests {
             stopping: Arc::new(AtomicBool::new(false)),
             status: Arc::new(Mutex::new(String::new())),
             active: false,
+            monitor_warned: false,
+            launches: Arc::default(),
             clock: Instant::now(),
         }
     }
@@ -642,6 +742,13 @@ mod tests {
             String::new(),
         ]]));
         assert!(r.awaiting.is_none());
+        assert_eq!(
+            r.launches
+                .lock()
+                .ok()
+                .and_then(|states| states.get("com.test.app").map(|state| state.0.clone())),
+            Some("ready".into())
+        );
     }
 
     #[test]
@@ -667,6 +774,33 @@ mod tests {
         assert!(!r.busy.load(Ordering::SeqCst));
         assert!(r.policy.pending.is_empty());
         assert!(r.awaiting.is_none());
+        assert_eq!(
+            r.launches
+                .lock()
+                .ok()
+                .and_then(|states| states.get("com.test.app").map(|state| state.0.clone())),
+            Some("failed".into())
+        );
+    }
+
+    #[test]
+    fn delayed_monitor_during_cold_start_does_not_exit_controller() {
+        let mut r = runtime();
+        r.active = true;
+        r.clock = Instant::now() - Duration::from_secs(45);
+        r.policy.launch("com.test.app", 0);
+        let (sender, _receiver) = mpsc::sync_channel(4);
+        assert!(!r.tick(&sender));
+        assert!(r.monitor_warned);
+        assert!(!r.stopping.load(Ordering::SeqCst));
+        r.event(Event::Snapshot(vec![[
+            "1".into(),
+            "waydroid.com.test.app".into(),
+            String::new(),
+            String::new(),
+        ]]));
+        assert!(!r.monitor_warned);
+        assert!(!r.tick(&sender));
     }
 
     #[test]
@@ -690,6 +824,7 @@ mod tests {
                     busy: Arc::new(AtomicBool::new(false)),
                     stopping: Arc::new(AtomicBool::new(false)),
                     status: Arc::new(Mutex::new("ok".into())),
+                    launches: Arc::default(),
                 },
             )?
             .build()?;
