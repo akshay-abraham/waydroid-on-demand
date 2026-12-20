@@ -14,6 +14,48 @@ import install
 
 
 class SetupTests(unittest.TestCase):
+    def test_sleep_guard_install_is_separate_root_copy_and_removal_is_scoped(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / 'user/controller'
+            source.parent.mkdir()
+            source.write_bytes(b'first build')
+            binary = root / 'libexec/controller'
+            unit = root / 'systemd/guard.service'
+            dropin = root / 'systemd/container.d/sleep.conf'
+            unrelated = root / 'unrelated.conf'
+            unrelated.write_text('preserve')
+            with patch.multiple(setup_system, SLEEP_BINARY=binary, SLEEP_UNIT=unit,
+                                SLEEP_DROPIN=dropin), patch('os.geteuid', return_value=0):
+                setup_system.system_sleep_install('sleep-install', source)
+                self.assertEqual(binary.read_bytes(), b'first build')
+                self.assertFalse(binary.is_symlink())
+                self.assertEqual(binary.stat().st_mode & 0o777, 0o755)
+                source.write_bytes(b'changed user copy')
+                self.assertEqual(binary.read_bytes(), b'first build')
+                self.assertIn('Before=sleep.target', unit.read_text())
+                self.assertIn('RequiredBy=sleep.target', unit.read_text())
+                self.assertIn('StopWhenUnneeded=yes', unit.read_text())
+                self.assertIn('ExecStopPost=', unit.read_text())
+                self.assertIn('ExecCondition=/usr/bin/test ! -e', dropin.read_text())
+                setup_system.system_sleep_install('sleep-install', source)
+                self.assertEqual(binary.read_bytes(), b'changed user copy')
+                setup_system.system_sleep_install('sleep-remove')
+                setup_system.system_sleep_install('sleep-remove')
+                self.assertFalse(binary.exists())
+                self.assertFalse(unit.exists())
+                self.assertFalse(dropin.exists())
+                self.assertEqual(unrelated.read_text(), 'preserve')
+
+    def test_missing_sleep_binary_leaves_system_files_untouched(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            unit = root / 'guard.service'
+            with patch.multiple(setup_system, SLEEP_UNIT=unit), patch('os.geteuid', return_value=0):
+                with self.assertRaises(SystemExit):
+                    setup_system.system_sleep_install('sleep-install', root / 'missing')
+            self.assertFalse(unit.exists())
+
     def test_portrait_size_uses_display_and_leaves_room_for_desktop(self):
         import json
         result = subprocess.CompletedProcess([], 0, json.dumps({'outputs': [

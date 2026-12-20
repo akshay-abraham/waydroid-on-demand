@@ -37,6 +37,9 @@ Project: `~/waydroid-on-demand`.
   at 100%; document the Android media-volume adjustment.
 - [x] Build and live-test the simple KDialog startup/log window.
 - [x] Measure controller memory and CPU on the real session (brief idle sample; see VALIDATION.md).
+- [x] Implement a Rust pre-sleep barrier, launch blocking and stale-request cancellation.
+- [ ] Install the sleep guard with administrator authentication and verify a real
+  sleep/wake cycle leaves Android off until the next shortcut click.
 
 The updated integration is installed with original display dimensions and the
 Intel GPU selected. The user confirms Economist and internet work, and the

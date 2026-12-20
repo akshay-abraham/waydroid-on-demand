@@ -2,7 +2,7 @@
 
 Checks performed on Fedora KDE Plasma Wayland, 2026-12-19:
 
-- 22 Rust tests pass, including replay of 640 events recorded from the Python
+- 28 Rust tests pass, including replay of 640 events recorded from the Python
   lifecycle reference.
 - An isolated real D-Bus session verifies the controller's method signatures,
   JSON validation, package validation, and compositor-only window reports.
@@ -63,6 +63,39 @@ Not yet verified:
 - Sustained display stability with the original dimensions and Intel GPU selected.
 - Minimizing keeps Android running and closing the last window stops it on the
   current installed configuration.
+- The new pre-sleep guard on a real suspend/resume cycle. Deployment requires
+  rerunning the installer with administrator authentication.
+
+Sleep implementation (2026-12-20):
+
+- Native Rust guard stops the system service and verifies LXC `STOPPED` before
+  allowing the required `sleep.target` dependency to complete.
+- Root-owned runtime markers block starts during preparation and invalidate old
+  queued requests after wake. No extra resident process is introduced.
+- Tests cover stop-before-verification ordering, stop and verification failures,
+  launch blocking, stale requests after resume, queued-launch cancellation and
+  reaping a child returned by a launch worker after cancellation.
+- Installer tests verify a separate executable copy, repeat installation, scoped
+  removal, and rejecting a missing build before writing system files. Eight
+  Python tests pass, alongside formatting, Clippy and the private D-Bus check.
+- An isolated live user-systemd test used uniquely named substitute targets,
+  without suspending the laptop. It confirmed the guard runs before the simulated
+  sleep operation, cleanup waits until that operation ends, and guard failure
+  blocks the operation while still running cleanup. Temporary units were removed.
+
+Read-only incident investigation (2026-12-20):
+
+- Economist input timeouts occurred around 05:30:47 and 05:32:11 IST. Reports
+  showed memory pressure; the first captured the app main thread in Houdini
+  loading code. The second included a WebView process. A redirect trigger was
+  reported but is not established by these records.
+- At 05:32:29 IST, Android init reported that `vold` received signal 13 and
+  triggered `reboot,vold-failed`. The subsequent missing Binder service and
+  launcher timeout were downstream failures; the cause of the signal is unknown.
+- The previous boot's wake events coincided with Nouveau faults. KDE also logged
+  a temporarily hung main thread and a failed atomic commit after the first wake.
+  These records do not establish whether the reported black screen was confined
+  to Android or affected the whole desktop.
 
 Those checks require observing the installed application on the target desktop.
 Automated state-machine tests cover the decisions but do not substitute for those

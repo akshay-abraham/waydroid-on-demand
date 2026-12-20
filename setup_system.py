@@ -11,10 +11,42 @@ import sys
 CFG = Path('/var/lib/waydroid/waydroid.cfg')
 BACKUP = Path('/var/lib/waydroid/waydroid.cfg.before-on-demand')
 RULE = Path('/etc/polkit-1/rules.d/49-waydroid-on-demand.rules')
+SLEEP_BINARY = Path('/usr/local/libexec/waydroid-on-demand-sleep')
+SLEEP_UNIT = Path('/etc/systemd/system/waydroid-on-demand-sleep.service')
+SLEEP_DROPIN = Path('/etc/systemd/system/waydroid-container.service.d/50-on-demand-sleep.conf')
+SLEEP_SOURCE = Path(__file__).resolve().parent / 'systemd'
 KEY = 'persist.waydroid.multi_windows'
 SETTINGS = {KEY: 'false', 'persist.waydroid.suspend': 'false'}
 DISPLAY_KEYS = ('persist.waydroid.width', 'persist.waydroid.height')
 MANAGED_KEYS = (*SETTINGS, *DISPLAY_KEYS)
+
+
+def system_sleep_install(action, binary=None):
+    if os.geteuid() != 0:
+        raise SystemExit('Run this installer step with sudo.')
+    if action == 'sleep-install':
+        source = Path(binary)
+        if not source.is_file():
+            raise SystemExit('Build the Rust executable before installing the sleep guard.')
+        # Root-owned copy: a system service must never execute the user's writable binary.
+        SLEEP_BINARY.parent.mkdir(parents=True, exist_ok=True)
+        temporary = SLEEP_BINARY.with_suffix('.new')
+        temporary.unlink(missing_ok=True)
+        with source.open('rb') as src, temporary.open('xb') as dst:
+            shutil.copyfileobj(src, dst)
+        temporary.chmod(0o755)
+        temporary.replace(SLEEP_BINARY)
+        for source_name, destination in (
+                ('waydroid-on-demand-sleep.service', SLEEP_UNIT),
+                ('50-on-demand-sleep.conf', SLEEP_DROPIN)):
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_text((SLEEP_SOURCE / source_name).read_text())
+            destination.chmod(0o644)
+    elif action == 'sleep-remove':
+        for path in (SLEEP_UNIT, SLEEP_DROPIN, SLEEP_BINARY):
+            path.unlink(missing_ok=True)
+    else:
+        raise SystemExit('Expected sleep-install or sleep-remove')
 
 
 def system_install(action, username, mode='single-window', width='native', height='native'):
@@ -103,4 +135,7 @@ polkit.addRule(function(action, subject) {
 
 
 if __name__ == '__main__':
-    system_install(*sys.argv[1:])
+    if sys.argv[1:2] in (['sleep-install'], ['sleep-remove']):
+        system_sleep_install(*sys.argv[1:])
+    else:
+        system_install(*sys.argv[1:])

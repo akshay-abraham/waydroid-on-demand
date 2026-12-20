@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 mod policy;
 mod progress;
+mod sleep;
 
 use anyhow::{Context, Result, bail};
 use policy::{Policy, Window};
@@ -15,7 +16,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, SyncSender};
 use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use zbus::blocking::{Connection, Proxy, connection::Builder};
 use zbus::message::Header;
 
@@ -63,7 +64,11 @@ fn log(message: &str) {
         let _ = fs::rename(&path, path.with_extension("log.1"));
     }
     if let Ok(mut file) = OpenOptions::new().append(true).create(true).open(path) {
-        let _ = writeln!(file, "{message}");
+        let seconds = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
+        let _ = writeln!(file, "[{seconds}] {message}");
     }
 }
 
@@ -211,6 +216,7 @@ struct Api {
     busy: Arc<AtomicBool>,
     status: Arc<Mutex<String>>,
     launches: LaunchStates,
+    sleep_epoch: Option<String>,
 }
 
 #[zbus::interface(name = "local.WaydroidOnDemand", spawn = false)]
@@ -234,6 +240,9 @@ impl Api {
     }
 
     fn launch(&self, package: &str, environment: Environment) -> zbus::fdo::Result<()> {
+        sleep::Gate::default()
+            .ensure_awake(&self.sleep_epoch)
+            .map_err(|error| zbus::fdo::Error::Failed(error.to_string()))?;
         if self.stopping.load(Ordering::SeqCst) {
             return Err(zbus::fdo::Error::Failed(
                 "Android is stopping; retry shortly".into(),
@@ -293,12 +302,19 @@ fn proxy<'a>(bus: &'a Connection) -> zbus::Result<Proxy<'a>> {
     Proxy::new(bus, NAME, "/Controller", NAME)
 }
 
-fn launch_process(package: &str, environment: &Environment) -> Result<Child> {
+fn launch_process(
+    package: &str,
+    environment: &Environment,
+    sleep_epoch: &Option<String>,
+) -> Result<Child> {
+    let gate = sleep::Gate::default();
+    gate.ensure_awake(sleep_epoch)?;
     execute(
         "/usr/bin/systemctl",
         &["--no-ask-password", "start", SERVICE],
         90,
     )?;
+    gate.ensure_awake(sleep_epoch)?;
     // Journal-owned streams survive this controller exiting if monitoring fails.
     // systemd-cat execs the command; no log-reader threads are kept alive here.
     let mut child = Command::new("/usr/bin/systemd-cat")
@@ -316,6 +332,11 @@ fn launch_process(package: &str, environment: &Environment) -> Result<Child> {
         .spawn()?;
     // A launched CLI may either return quickly or own the Android session.
     thread::sleep(Duration::from_millis(300));
+    if let Err(error) = gate.ensure_awake(sleep_epoch) {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(error);
+    }
     if child.try_wait()?.is_some_and(|status| !status.success()) {
         bail!("Waydroid app launch failed; check journalctl --user -t waydroid-on-demand");
     }
@@ -334,6 +355,8 @@ struct Runtime {
     monitor_warned: bool,
     launches: LaunchStates,
     clock: Instant,
+    sleep_epoch: Option<String>,
+    sleep_cancelled: bool,
 }
 
 impl Runtime {
@@ -362,6 +385,15 @@ impl Runtime {
                 }
             }
             Event::Launch(package, environment) => {
+                if self.sleep_cancelled {
+                    phase(
+                        &self.launches,
+                        &package,
+                        "failed",
+                        "Launch cancelled for system sleep. Open the shortcut again after waking.",
+                    );
+                    return false;
+                }
                 // A request can arrive just as shutdown starts. The client retries
                 // rejected requests; accepted ones are queued and restart after stop.
                 if self.awaiting.as_ref() != Some(&package)
@@ -377,6 +409,13 @@ impl Runtime {
             }
             Event::Started(package, result) => {
                 self.busy.store(false, Ordering::SeqCst);
+                if self.sleep_cancelled {
+                    if let Ok(mut child) = result {
+                        let _ = child.kill();
+                        let _ = child.wait();
+                    }
+                    return false;
+                }
                 match result {
                     Ok(child) => self.children.push(child),
                     Err(error) => {
@@ -404,6 +443,15 @@ impl Runtime {
     }
 
     fn tick(&mut self, sender: &SyncSender<Event>) -> bool {
+        if sleep::Gate::default()
+            .ensure_awake(&self.sleep_epoch)
+            .is_err()
+        {
+            self.cancel_for_sleep();
+        }
+        if self.sleep_cancelled {
+            return !self.busy.load(Ordering::SeqCst) && !self.stopping.load(Ordering::SeqCst);
+        }
         let now = self.now();
         // Reap returned launch commands without confusing exit with app closure.
         self.children
@@ -441,8 +489,10 @@ impl Runtime {
             self.awaiting = Some(package.clone());
             self.busy.store(true, Ordering::SeqCst);
             let sender = sender.clone();
+            let sleep_epoch = self.sleep_epoch.clone();
             thread::spawn(move || {
-                let result = launch_process(&package, &environment).map_err(|e| e.to_string());
+                let result =
+                    launch_process(&package, &environment, &sleep_epoch).map_err(|e| e.to_string());
                 let _ = sender.send(Event::Started(package, result));
             });
         } else if self.active && stop && !stopping {
@@ -478,6 +528,38 @@ impl Runtime {
         }
         !self.active && now > 30
     }
+
+    fn cancel_for_sleep(&mut self) {
+        if self.sleep_cancelled {
+            return;
+        }
+        self.sleep_cancelled = true;
+        log(
+            "System sleep invalidated this controller session; cancelling queued launches. Android will not restart on wake.",
+        );
+        for (package, _) in self.queue.drain(..) {
+            phase(
+                &self.launches,
+                &package,
+                "failed",
+                "Launch cancelled for system sleep. Open the shortcut again after waking.",
+            );
+        }
+        for package in self.policy.pending.keys() {
+            phase(
+                &self.launches,
+                package,
+                "failed",
+                "Launch cancelled for system sleep. Open the shortcut again after waking.",
+            );
+        }
+        self.policy = Policy::default();
+        self.awaiting = None;
+        for mut child in self.children.drain(..) {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
 }
 
 fn load_monitor(bus: &Connection) -> Result<()> {
@@ -504,6 +586,8 @@ fn unload_monitor(bus: &Connection) {
 }
 
 fn daemon() -> Result<()> {
+    let sleep_epoch = sleep::Gate::default().epoch()?;
+    sleep::Gate::default().ensure_awake(&sleep_epoch)?;
     let initial = Connection::session()?;
     let dbus = zbus::blocking::fdo::DBusProxy::new(&initial)?;
     let compositor = dbus.get_name_owner("org.kde.KWin".try_into()?)?.to_string();
@@ -519,6 +603,7 @@ fn daemon() -> Result<()> {
         stopping: stopping.clone(),
         status: status.clone(),
         launches: launches.clone(),
+        sleep_epoch: sleep_epoch.clone(),
     };
     let bus = Builder::session()?
         .name(NAME)?
@@ -540,6 +625,8 @@ fn daemon() -> Result<()> {
         monitor_warned: false,
         launches,
         clock: Instant::now(),
+        sleep_epoch,
+        sleep_cancelled: false,
     };
     log("On-demand Rust controller started.");
     loop {
@@ -651,6 +738,19 @@ fn client(action: &str, package: Option<&str>) -> Result<()> {
 
 fn main() {
     let args: Vec<_> = env::args().collect();
+    // Root-owned systemd jobs must never enter the desktop notification code.
+    if let Some(action @ ("prepare-sleep" | "finish-sleep")) = args.get(1).map(String::as_str) {
+        let result = if action == "prepare-sleep" {
+            sleep::prepare()
+        } else {
+            sleep::Gate::default().finish()
+        };
+        if let Err(error) = result {
+            eprintln!("{error:#}");
+            std::process::exit(1);
+        }
+        return;
+    }
     let result = match args.get(1).map(String::as_str) {
         Some("daemon") => daemon(),
         Some("refresh") => refresh(args.get(2).map(String::as_str)),
@@ -714,6 +814,8 @@ mod tests {
             monitor_warned: false,
             launches: Arc::default(),
             clock: Instant::now(),
+            sleep_epoch: sleep::Gate::default().epoch().ok().flatten(),
+            sleep_cancelled: false,
         }
     }
 
@@ -728,6 +830,48 @@ mod tests {
         r.awaiting = Some("com.test.app".into());
         r.event(Event::Launch("com.test.app".into(), Environment::new()));
         assert!(r.queue.is_empty());
+    }
+
+    #[test]
+    fn sleep_cancels_pending_and_queued_apps_without_relaunch() -> Result<()> {
+        let mut r = runtime();
+        r.event(Event::Launch("com.test.queued".into(), Environment::new()));
+        r.policy.launch("com.test.starting", 0);
+        r.awaiting = Some("com.test.starting".into());
+        r.cancel_for_sleep();
+        assert!(r.queue.is_empty());
+        assert!(r.policy.pending.is_empty());
+        assert!(r.awaiting.is_none());
+        for package in ["com.test.queued", "com.test.starting"] {
+            let states = r
+                .launches
+                .lock()
+                .map_err(|_| anyhow::anyhow!("lock poisoned"))?;
+            assert_eq!(
+                states.get(package).map(|state| state.0.as_str()),
+                Some("failed")
+            );
+        }
+        r.event(Event::Launch("com.test.late".into(), Environment::new()));
+        assert!(r.queue.is_empty());
+        let (sender, _) = mpsc::sync_channel(4);
+        assert!(r.tick(&sender));
+        Ok(())
+    }
+
+    #[test]
+    fn sleep_waits_for_launch_worker_and_reaps_late_child() -> Result<()> {
+        let mut r = runtime();
+        r.busy.store(true, Ordering::SeqCst);
+        r.cancel_for_sleep();
+        let (sender, _) = mpsc::sync_channel(4);
+        assert!(!r.tick(&sender));
+        let child = Command::new("/usr/bin/sleep").arg("30").spawn()?;
+        r.event(Event::Started("com.test.app".into(), Ok(child)));
+        assert!(r.children.is_empty());
+        assert!(!r.busy.load(Ordering::SeqCst));
+        assert!(r.tick(&sender));
+        Ok(())
     }
 
     #[test]
@@ -825,6 +969,7 @@ mod tests {
                     stopping: Arc::new(AtomicBool::new(false)),
                     status: Arc::new(Mutex::new("ok".into())),
                     launches: Arc::default(),
+                    sleep_epoch: sleep::Gate::default().epoch()?,
                 },
             )?
             .build()?;

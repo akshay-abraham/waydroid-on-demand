@@ -1,0 +1,17 @@
+[Unit]
+Description=Stop and verify Waydroid before system sleep
+DefaultDependencies=no
+Before=sleep.target
+StopWhenUnneeded=yes
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/libexec/waydroid-on-demand-sleep prepare-sleep
+ExecStopPost=/usr/local/libexec/waydroid-on-demand-sleep finish-sleep
+TimeoutStartSec=80s
+TimeoutStopSec=10s
+UMask=0022
+
+[Install]
+RequiredBy=sleep.target

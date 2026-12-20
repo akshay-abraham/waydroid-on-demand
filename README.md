@@ -22,6 +22,8 @@ components, which this project does not replace.
 - Closing the last Android window starts a 15-second shutdown delay.
 - Reopening an app during that delay cancels shutdown.
 - The controller exits after shutdown. Nothing from this project runs at login or boot.
+- Laptop sleep stops Android first and verifies the container is stopped. Android
+  stays off after waking until the next shortcut click.
 - Missing or stale KDE reports never authorize shutdown. The controller keeps watching
   through slow cold starts and resumes when KDE reports recover.
 
@@ -98,11 +100,41 @@ Waydroid regenerates its own shortcuts on startup. This project uses separate
 - Saves the previous configuration as `/var/lib/waydroid/waydroid.cfg.before-on-demand`.
 - Disables `waydroid-container.service` at boot.
 - Adds `/etc/polkit-1/rules.d/49-waydroid-on-demand.rules`.
+- Installs a root-owned copy of the Rust binary at
+  `/usr/local/libexec/waydroid-on-demand-sleep`, a required pre-sleep systemd unit,
+  and a container-service drop-in that blocks starts during sleep preparation.
 
 The Polkit rule permits the installing user's **active local desktop session** to
 start and stop **only** `waydroid-container.service`, without a password. It grants
 no general shell, arbitrary command, other service, or service-editing permission.
 There is no additional privileged resident daemon.
+
+## Sleep behavior
+
+Closing the lid or choosing Sleep runs a short-lived Rust command before
+`sleep.target`. It marks the transition, stops `waydroid-container.service`, and
+uses `lxc-wait` to verify `STOPPED`. The package's container shutdown handler also
+terminates the Android desktop session. This applies to suspend, hibernate and
+other standard systemd sleep modes that use `sleep.target`.
+
+Sleep preparation interrupts Android playback and closes its apps. If stopping
+or verification fails, the required guard fails the sleep attempt rather than
+claiming Android stopped. Commands have deadlines; the container service gets
+up to 60 seconds to stop, and the guard has an 80-second startup deadline.
+
+After waking (or failed preparation), a short Rust cleanup command releases the
+start block. It never starts Android. A transition marker invalidates old queued
+launches even if the desktop controller was frozen before it saw the transition.
+The controller checks this marker in its existing event loop while running; there
+is no additional timer, watcher process, Python runtime, or resident sleep daemon.
+The guard's active systemd state during sleep has no process behind it.
+
+The systemd guard executes only the root-owned binary, not the desktop user's
+writable executable. It runs fixed stop/verification commands and does not add
+any new Polkit permissions. The installer remains Python; sleep handling is Rust.
+
+This avoids carrying an Android graphics session through sleep. It cannot repair
+host GPU-driver resume failures; a real sleep/wake check is still required.
 
 ## How it works
 
@@ -176,6 +208,8 @@ journalctl --user -t waydroid-on-demand -n 80 --no-pager
 waydroid status
 systemctl is-active waydroid-container.service
 systemctl is-enabled waydroid-container.service
+systemctl is-enabled waydroid-on-demand-sleep.service
+journalctl -u waydroid-on-demand-sleep.service -n 40 --no-pager
 ```
 
 `status` does not start the helper if it is stopped. To stop only the controller
@@ -198,6 +232,8 @@ python3 install.py --uninstall
 
 Uninstall stops Android, removes this project's launchers, activation file,
 controller and Polkit rule, and restores the previous multi-window and suspend properties.
+It also removes the sleep guard, root-owned executable, and managed container
+drop-in, then reloads systemd.
 Your Android apps, downloaded books, application data, graphics settings, and ARM
 translation remain installed. Boot startup remains disabled.
 

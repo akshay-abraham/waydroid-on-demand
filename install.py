@@ -70,6 +70,9 @@ def main():
             run([TARGET / 'waydroid-on-demand', 'quit'])
         run(['/usr/bin/waydroid', 'session', 'stop'], check=False)
         run(['sudo', '/usr/bin/systemctl', 'stop', 'waydroid-container.service'])
+        run(['sudo', '/usr/bin/systemctl', 'disable', '--now', 'waydroid-on-demand-sleep.service'], check=False)
+        run(['sudo', '/usr/bin/python3', SOURCE / 'setup_system.py', 'sleep-remove'])
+        run(['sudo', '/usr/bin/systemctl', 'daemon-reload'])
         run(['sudo', '/usr/bin/python3', SOURCE / 'setup_system.py', 'remove', username])
         run(['sudo', '/usr/bin/waydroid', 'upgrade', '-o'])
         ACTIVATION.unlink(missing_ok=True)
@@ -91,13 +94,16 @@ def main():
     mode = 'multi-window' if args.multi_window else 'single-window'
     width, height = portrait_size() if args.portrait else ('native', 'native')
     dimensions = f'{width}×{height}' if args.portrait else 'the original display dimensions'
-    print(f'Setup will close Android apps, use {mode} mode with {dimensions}, and disable Android at boot.', flush=True)
+    print(f'Setup will close Android apps, use {mode} mode with {dimensions}, disable Android at boot, and stop Android before laptop sleep.', flush=True)
     run(['sudo', '-v'])
     run(['/usr/bin/waydroid', 'session', 'stop'], check=False)
     run(['sudo', '/usr/bin/systemctl', 'stop', 'waydroid-container.service'])
     run(['sudo', '/usr/bin/python3', SOURCE / 'setup_system.py', 'install', username, mode, width, height])
     run(['sudo', '/usr/bin/waydroid', 'upgrade', '-o'])
     run(['sudo', '/usr/bin/systemctl', 'disable', 'waydroid-container.service'])
+    run(['sudo', '/usr/bin/python3', SOURCE / 'setup_system.py', 'sleep-install', BINARY])
+    run(['sudo', '/usr/bin/systemctl', 'daemon-reload'])
+    run(['sudo', '/usr/bin/systemctl', 'enable', 'waydroid-on-demand-sleep.service'])
     TARGET.mkdir(parents=True, exist_ok=True)
     for filename in FILES:
         if SOURCE != TARGET:
