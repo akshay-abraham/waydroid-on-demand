@@ -6,8 +6,13 @@ rust-version = "1.88"
 
 [dependencies]
 anyhow = "=1.0.105"
+configparser = { version = "=3.3.1", features = ["indexmap"] }
+nix = { version = "=0.31.4", features = ["user"] }
 serde_json = "=1.0.157"
 zbus = "=5.19.0"
+
+[dev-dependencies]
+tempfile = "=3.27.0"
 
 [profile.release]
 opt-level = "s"

@@ -1,6 +1,11 @@
 #![forbid(unsafe_code)]
+mod installer;
+mod monitor_check;
 mod policy;
 mod progress;
+mod setup;
+#[cfg(test)]
+mod setup_case;
 mod sleep;
 
 use anyhow::{Context, Result, bail};
@@ -738,6 +743,13 @@ fn client(action: &str, package: Option<&str>) -> Result<()> {
 
 fn main() {
     let args: Vec<_> = env::args().collect();
+    if args.get(1).is_some_and(|arg| arg == "admin") {
+        if let Err(error) = installer::admin(&args[2..]) {
+            eprintln!("Setup stopped: {error:#}");
+            std::process::exit(1);
+        }
+        return;
+    }
     // Root-owned systemd jobs must never enter the desktop notification code.
     if let Some(action @ ("prepare-sleep" | "finish-sleep")) = args.get(1).map(String::as_str) {
         let result = if action == "prepare-sleep" {
@@ -752,6 +764,16 @@ fn main() {
         return;
     }
     let result = match args.get(1).map(String::as_str) {
+        Some("monitor-check") => monitor_check::run(),
+        Some(action @ ("install" | "uninstall")) => {
+            installer::install(&args[2..], action == "uninstall")
+        }
+        Some("graphics") => match args.get(2) {
+            Some(action) if args.len() == 3 => installer::graphics(action),
+            _ => Err(anyhow::anyhow!(
+                "Usage: waydroid-on-demand graphics <intel | restore>"
+            )),
+        },
         Some("daemon") => daemon(),
         Some("refresh") => refresh(args.get(2).map(String::as_str)),
         Some(action @ ("launch" | "status" | "quit")) => {
@@ -759,7 +781,7 @@ fn main() {
         }
         _ => {
             println!(
-                "Usage: waydroid-on-demand <launch PACKAGE | refresh [PACKAGE] | status | quit | daemon>"
+                "Usage: waydroid-on-demand <install [--portrait] [--multi-window] | uninstall | graphics intel|restore | launch PACKAGE | refresh [PACKAGE] | status | quit | daemon>"
             );
             Ok(())
         }

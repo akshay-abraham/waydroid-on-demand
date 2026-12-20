@@ -1,0 +1,878 @@
+[
+  {
+    "input": {
+      "config": "[waydroid]\narch=x86_64\n[properties]\nro.hardware.egl=mesa\nro.dalvik.vm.native.bridge=libhoudini.so\ncustom=100% #literal ;value\n",
+      "steps": [
+        [
+          "install"
+        ],
+        [
+          "install"
+        ],
+        [
+          "remove"
+        ]
+      ]
+    },
+    "expected": {
+      "snapshots": [
+        {
+          "backup": true,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "persist.waydroid.multi_windows": "false",
+              "persist.waydroid.suspend": "false",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": true
+        },
+        {
+          "backup": true,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "persist.waydroid.multi_windows": "false",
+              "persist.waydroid.suspend": "false",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": true
+        },
+        {
+          "backup": false,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": false
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "config": "[waydroid]\narch=x86_64\n[properties]\nro.hardware.egl=mesa\nro.dalvik.vm.native.bridge=libhoudini.so\ncustom=100% #literal ;value\n",
+      "steps": [
+        [
+          "install",
+          "single-window",
+          "480",
+          "704"
+        ],
+        [
+          "install"
+        ],
+        [
+          "remove"
+        ]
+      ]
+    },
+    "expected": {
+      "snapshots": [
+        {
+          "backup": true,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "persist.waydroid.height": "704",
+              "persist.waydroid.multi_windows": "false",
+              "persist.waydroid.suspend": "false",
+              "persist.waydroid.width": "480",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": true
+        },
+        {
+          "backup": true,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "persist.waydroid.multi_windows": "false",
+              "persist.waydroid.suspend": "false",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": true
+        },
+        {
+          "backup": false,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": false
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "config": "[waydroid]\narch=x86_64\n[properties]\nro.hardware.egl=mesa\nro.dalvik.vm.native.bridge=libhoudini.so\ncustom=100% #literal ;value\n",
+      "steps": [
+        [
+          "install",
+          "multi-window"
+        ],
+        [
+          "remove"
+        ]
+      ]
+    },
+    "expected": {
+      "snapshots": [
+        {
+          "backup": true,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "persist.waydroid.multi_windows": "true",
+              "persist.waydroid.suspend": "false",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": true
+        },
+        {
+          "backup": false,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": false
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "config": "[waydroid]\narch=x86_64\n[properties]\nro.hardware.egl=mesa\nro.dalvik.vm.native.bridge=libhoudini.so\ncustom=100% #literal ;value\npersist.waydroid.multi_windows=true\npersist.waydroid.suspend=true\n",
+      "steps": [
+        [
+          "install"
+        ],
+        [
+          "install"
+        ],
+        [
+          "remove"
+        ]
+      ]
+    },
+    "expected": {
+      "snapshots": [
+        {
+          "backup": true,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "persist.waydroid.multi_windows": "false",
+              "persist.waydroid.suspend": "false",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": true
+        },
+        {
+          "backup": true,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "persist.waydroid.multi_windows": "false",
+              "persist.waydroid.suspend": "false",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": true
+        },
+        {
+          "backup": false,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "persist.waydroid.multi_windows": "true",
+              "persist.waydroid.suspend": "true",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": false
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "config": "[waydroid]\narch=x86_64\n[properties]\nro.hardware.egl=mesa\nro.dalvik.vm.native.bridge=libhoudini.so\ncustom=100% #literal ;value\npersist.waydroid.multi_windows=true\npersist.waydroid.suspend=true\n",
+      "steps": [
+        [
+          "install",
+          "single-window",
+          "480",
+          "704"
+        ],
+        [
+          "install"
+        ],
+        [
+          "remove"
+        ]
+      ]
+    },
+    "expected": {
+      "snapshots": [
+        {
+          "backup": true,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "persist.waydroid.height": "704",
+              "persist.waydroid.multi_windows": "false",
+              "persist.waydroid.suspend": "false",
+              "persist.waydroid.width": "480",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": true
+        },
+        {
+          "backup": true,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "persist.waydroid.multi_windows": "false",
+              "persist.waydroid.suspend": "false",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": true
+        },
+        {
+          "backup": false,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "persist.waydroid.multi_windows": "true",
+              "persist.waydroid.suspend": "true",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": false
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "config": "[waydroid]\narch=x86_64\n[properties]\nro.hardware.egl=mesa\nro.dalvik.vm.native.bridge=libhoudini.so\ncustom=100% #literal ;value\npersist.waydroid.multi_windows=true\npersist.waydroid.suspend=true\n",
+      "steps": [
+        [
+          "install",
+          "multi-window"
+        ],
+        [
+          "remove"
+        ]
+      ]
+    },
+    "expected": {
+      "snapshots": [
+        {
+          "backup": true,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "persist.waydroid.multi_windows": "true",
+              "persist.waydroid.suspend": "false",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": true
+        },
+        {
+          "backup": false,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "persist.waydroid.multi_windows": "true",
+              "persist.waydroid.suspend": "true",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": false
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "config": "[waydroid]\narch=x86_64\n[properties]\nro.hardware.egl=mesa\nro.dalvik.vm.native.bridge=libhoudini.so\ncustom=100% #literal ;value\npersist.waydroid.multi_windows=false\npersist.waydroid.width=800\npersist.waydroid.height=600\n",
+      "steps": [
+        [
+          "install"
+        ],
+        [
+          "install"
+        ],
+        [
+          "remove"
+        ]
+      ]
+    },
+    "expected": {
+      "snapshots": [
+        {
+          "backup": true,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "persist.waydroid.height": "600",
+              "persist.waydroid.multi_windows": "false",
+              "persist.waydroid.suspend": "false",
+              "persist.waydroid.width": "800",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": true
+        },
+        {
+          "backup": true,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "persist.waydroid.height": "600",
+              "persist.waydroid.multi_windows": "false",
+              "persist.waydroid.suspend": "false",
+              "persist.waydroid.width": "800",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": true
+        },
+        {
+          "backup": false,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "persist.waydroid.height": "600",
+              "persist.waydroid.multi_windows": "false",
+              "persist.waydroid.width": "800",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": false
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "config": "[waydroid]\narch=x86_64\n[properties]\nro.hardware.egl=mesa\nro.dalvik.vm.native.bridge=libhoudini.so\ncustom=100% #literal ;value\npersist.waydroid.multi_windows=false\npersist.waydroid.width=800\npersist.waydroid.height=600\n",
+      "steps": [
+        [
+          "install",
+          "single-window",
+          "480",
+          "704"
+        ],
+        [
+          "install"
+        ],
+        [
+          "remove"
+        ]
+      ]
+    },
+    "expected": {
+      "snapshots": [
+        {
+          "backup": true,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "persist.waydroid.height": "704",
+              "persist.waydroid.multi_windows": "false",
+              "persist.waydroid.suspend": "false",
+              "persist.waydroid.width": "480",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": true
+        },
+        {
+          "backup": true,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "persist.waydroid.height": "600",
+              "persist.waydroid.multi_windows": "false",
+              "persist.waydroid.suspend": "false",
+              "persist.waydroid.width": "800",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": true
+        },
+        {
+          "backup": false,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "persist.waydroid.height": "600",
+              "persist.waydroid.multi_windows": "false",
+              "persist.waydroid.width": "800",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": false
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "config": "[waydroid]\narch=x86_64\n[properties]\nro.hardware.egl=mesa\nro.dalvik.vm.native.bridge=libhoudini.so\ncustom=100% #literal ;value\npersist.waydroid.multi_windows=false\npersist.waydroid.width=800\npersist.waydroid.height=600\n",
+      "steps": [
+        [
+          "install",
+          "multi-window"
+        ],
+        [
+          "remove"
+        ]
+      ]
+    },
+    "expected": {
+      "snapshots": [
+        {
+          "backup": true,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "persist.waydroid.height": "600",
+              "persist.waydroid.multi_windows": "true",
+              "persist.waydroid.suspend": "false",
+              "persist.waydroid.width": "800",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": true
+        },
+        {
+          "backup": false,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "persist.waydroid.height": "600",
+              "persist.waydroid.multi_windows": "false",
+              "persist.waydroid.width": "800",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": false
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "config": "[waydroid]\narch=x86_64\n[properties]\nro.hardware.egl=mesa\nro.dalvik.vm.native.bridge=libhoudini.so\ncustom=100% #literal ;value\nro.hardware.gralloc=default\ndebug.hwui.renderer=skiagl\n",
+      "steps": [
+        [
+          "graphics",
+          "intel"
+        ],
+        [
+          "graphics",
+          "intel"
+        ],
+        [
+          "graphics",
+          "restore"
+        ]
+      ]
+    },
+    "expected": {
+      "snapshots": [
+        {
+          "backup": true,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so"
+            },
+            "waydroid": {
+              "arch": "x86_64",
+              "drm_device": "/dev/dri/renderD129"
+            }
+          },
+          "rule": false
+        },
+        {
+          "backup": true,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so"
+            },
+            "waydroid": {
+              "arch": "x86_64",
+              "drm_device": "/dev/dri/renderD129"
+            }
+          },
+          "rule": false
+        },
+        {
+          "backup": true,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "debug.hwui.renderer": "skiagl",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa",
+              "ro.hardware.gralloc": "default"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": false
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "config": "[waydroid]\narch=x86_64\n[properties]\nro.hardware.egl=mesa\nro.dalvik.vm.native.bridge=libhoudini.so\ncustom=100% #literal ;value\n",
+      "backup": "[waydroid]\narch=x86_64\n[properties]\nro.hardware.egl=mesa\nro.dalvik.vm.native.bridge=libhoudini.so\ncustom=100% #literal ;value\nro.hardware.vulkan=nouveau\n",
+      "steps": [
+        [
+          "graphics",
+          "restore"
+        ]
+      ]
+    },
+    "expected": {
+      "snapshots": [
+        {
+          "backup": true,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa",
+              "ro.hardware.vulkan": "nouveau"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": false
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "config": "[waydroid]\narch=x86_64\n[properties]\nro.hardware.egl=mesa\nro.dalvik.vm.native.bridge=libhoudini.so\ncustom=100% #literal ;value\n",
+      "steps": [
+        [
+          "graphics",
+          "restore"
+        ]
+      ]
+    },
+    "expected": {
+      "error": "SystemExit"
+    }
+  },
+  {
+    "input": {
+      "config": "[waydroid]\narch=x86_64\n[properties]\nro.hardware.egl=mesa\nro.dalvik.vm.native.bridge=libhoudini.so\ncustom=100% #literal ;value\n",
+      "steps": [
+        [
+          "install",
+          "invalid"
+        ]
+      ]
+    },
+    "expected": {
+      "error": "SystemExit"
+    }
+  },
+  {
+    "input": {
+      "config": "[waydroid]\narch=x86_64\n[properties]\nro.hardware.egl=mesa\nro.dalvik.vm.native.bridge=libhoudini.so\ncustom=100% #literal ;value\n",
+      "steps": [
+        [
+          "install",
+          "single-window",
+          "10",
+          "704"
+        ]
+      ]
+    },
+    "expected": {
+      "error": "SystemExit"
+    }
+  },
+  {
+    "input": {
+      "config": "[properties]\na=b\n",
+      "steps": [
+        [
+          "install"
+        ]
+      ]
+    },
+    "expected": {
+      "error": "SystemExit"
+    }
+  },
+  {
+    "input": {
+      "config": "[waydroid]\narch=x86_64\n[properties]\nro.hardware.egl=mesa\nro.dalvik.vm.native.bridge=libhoudini.so\nCuStOm=100% #literal ;value\n",
+      "steps": [
+        [
+          "install"
+        ],
+        [
+          "remove"
+        ]
+      ]
+    },
+    "expected": {
+      "snapshots": [
+        {
+          "backup": true,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "persist.waydroid.multi_windows": "false",
+              "persist.waydroid.suspend": "false",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": true
+        },
+        {
+          "backup": false,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": false
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "config": "[DEFAULT]\ncustom=100% literal\n[waydroid]\narch=x86_64\n[properties]\nro.dalvik.vm.native.bridge=libhoudini.so\n",
+      "steps": [
+        [
+          "install"
+        ],
+        [
+          "remove"
+        ]
+      ]
+    },
+    "expected": {
+      "snapshots": [
+        {
+          "backup": true,
+          "config": {
+            "properties": {
+              "custom": "100% literal",
+              "persist.waydroid.multi_windows": "false",
+              "persist.waydroid.suspend": "false",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so"
+            },
+            "waydroid": {
+              "arch": "x86_64",
+              "custom": "100% literal"
+            }
+          },
+          "rule": true
+        },
+        {
+          "backup": false,
+          "config": {
+            "properties": {
+              "custom": "100% literal",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so"
+            },
+            "waydroid": {
+              "arch": "x86_64",
+              "custom": "100% literal"
+            }
+          },
+          "rule": false
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "config": "[waydroid]\narch=x86_64\n[properties]\nro.hardware.egl=mesa\nro.dalvik.vm.native.bridge=libhoudini.so\ncustom=100% #literal ;value\nmultiline=first\n  second\n",
+      "steps": [
+        [
+          "install"
+        ],
+        [
+          "remove"
+        ]
+      ]
+    },
+    "expected": {
+      "snapshots": [
+        {
+          "backup": true,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "multiline": "first\nsecond",
+              "persist.waydroid.multi_windows": "false",
+              "persist.waydroid.suspend": "false",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": true
+        },
+        {
+          "backup": false,
+          "config": {
+            "properties": {
+              "custom": "100% #literal ;value",
+              "multiline": "first\nsecond",
+              "ro.dalvik.vm.native.bridge": "libhoudini.so",
+              "ro.hardware.egl": "mesa"
+            },
+            "waydroid": {
+              "arch": "x86_64"
+            }
+          },
+          "rule": false
+        }
+      ]
+    }
+  }
+]

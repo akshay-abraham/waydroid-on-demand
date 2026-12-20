@@ -21,7 +21,7 @@ const context = vm.createContext({workspace,
         reports.push(JSON.parse(payload));
     }
 });
-vm.runInContext(fs.readFileSync('windows.js', 'utf8'), context);
+vm.runInContext(fs.readFileSync(require('node:path').join(__dirname, '../assets/windows.js'), 'utf8'), context);
 assert.equal(reports.at(-1).length, 1);
 const audible = window('2', 'waydroid.com.audible.application', true);
 windows.push(audible);

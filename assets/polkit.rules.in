@@ -1,0 +1,24 @@
+// Installed by Waydroid On Demand. No other service or action is allowed.
+function waydroidDesktopUser(subject) {
+    if (subject.user !== USERNAME) return false;
+    if (subject.local && subject.active) return true;
+    // D-Bus activation can place a desktop helper in user@UID.service rather
+    // than a login session. Require an active, non-remote display session.
+    if (subject.system_unit !== USER_UNIT) return false;
+    try {
+        var session = polkit.spawn(["/usr/bin/loginctl", "show-user", USER_ID,
+                                    "--property=Display", "--value"]).trim();
+        if (!/^[A-Za-z0-9_-]+$/.test(session)) return false;
+        var details = polkit.spawn(["/usr/bin/loginctl", "show-session", session,
+                                    "--property=Active", "--property=Remote"]);
+        return /^Active=yes$/m.test(details) && /^Remote=no$/m.test(details);
+    } catch (error) { return false; }
+}
+polkit.addRule(function(action, subject) {
+    if (action.id === "org.freedesktop.systemd1.manage-units" &&
+        action.lookup("unit") === "waydroid-container.service" &&
+        (action.lookup("verb") === "start" || action.lookup("verb") === "stop") &&
+        waydroidDesktopUser(subject)) {
+        return polkit.Result.YES;
+    }
+});

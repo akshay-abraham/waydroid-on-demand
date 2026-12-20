@@ -77,7 +77,7 @@ mod tests {
     #[test]
     fn recorded_python_policy_events_match() -> anyhow::Result<()> {
         let cases: Vec<Vec<serde_json::Value>> =
-            serde_json::from_str(include_str!("../../policy-cases.json"))?;
+            serde_json::from_str(include_str!("../tests/fixtures/lifecycle.json"))?;
         for steps in cases {
             let mut policy = Policy::default();
             for step in steps {
