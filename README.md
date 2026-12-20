@@ -37,8 +37,13 @@ rendering speed or remove the costs of software graphics and ARM translation.
 - Python 3 and its `dbus` and GObject bindings for the installer. Fedora's Waydroid
   installation normally provides these.
 - `sudo` for the one-time system configuration.
+- LXC's `/usr/bin/lxc-wait`, provided by the host's Waydroid/LXC installation,
+  for pre-sleep verification.
 
 Apps and their APKs are not distributed by this project.
+This is currently a source-based installer, not an RPM, DEB, or standalone
+release download. It requires the build tools and an already working Waydroid
+installation; it does not install Android images or ARM translation for you.
 
 ## Build and check
 

@@ -38,8 +38,9 @@ Project: `~/waydroid-on-demand`.
 - [x] Build and live-test the simple KDialog startup/log window.
 - [x] Measure controller memory and CPU on the real session (brief idle sample; see VALIDATION.md).
 - [x] Implement a Rust pre-sleep barrier, launch blocking and stale-request cancellation.
-- [ ] Install the sleep guard with administrator authentication and verify a real
-  sleep/wake cycle leaves Android off until the next shortcut click.
+- [x] Install the sleep guard and verify its root-owned executable, systemd
+  dependency, start block and disabled Android boot startup.
+- [ ] Verify a real sleep/wake cycle leaves Android off until the next shortcut click.
 
 The updated integration is installed with original display dimensions and the
 Intel GPU selected. The user confirms Economist and internet work, and the

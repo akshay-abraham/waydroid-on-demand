@@ -63,8 +63,8 @@ Not yet verified:
 - Sustained display stability with the original dimensions and Intel GPU selected.
 - Minimizing keeps Android running and closing the last window stops it on the
   current installed configuration.
-- The new pre-sleep guard on a real suspend/resume cycle. Deployment requires
-  rerunning the installer with administrator authentication.
+- The new pre-sleep guard on a real suspend/resume cycle. Deployment is complete;
+  this remaining check requires the user's normal sleep/wake workflow.
 
 Sleep implementation (2026-12-20):
 
@@ -82,6 +82,12 @@ Sleep implementation (2026-12-20):
   without suspending the laptop. It confirmed the guard runs before the simulated
   sleep operation, cleanup waits until that operation ends, and guard failure
   blocks the operation while still running cleanup. Temporary units were removed.
+- The user reran installation successfully. The installed guard is enabled,
+  Android boot startup remains disabled, and systemd loaded the container start
+  condition and 60-second stop deadline. The sleep executable is owned by root
+  with mode 0755; both installed executable copies match the release build's hash.
+  `systemd-analyze verify` passed on the actual installed sleep unit. No real
+  suspend was triggered by the agent.
 
 Read-only incident investigation (2026-12-20):
 
