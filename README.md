@@ -32,3 +32,5 @@ Run as your desktop user. Setup requests sudo and closes Android once. Then open
 
 [Usage and troubleshooting](docs/OPERATIONS.md) ·
 [Development and validation](docs/DEVELOPMENT.md)
+
+[MIT License](LICENSE)

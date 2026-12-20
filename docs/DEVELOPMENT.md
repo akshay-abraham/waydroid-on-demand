@@ -77,8 +77,13 @@ Validated on Fedora KDE Plasma Wayland, 2026-12-20:
 - An isolated systemd test verified ordering, cleanup and failure blocking without
   suspending the laptop. The sleep guard's deployed ownership and dependencies
   were checked; a real sleep/wake cycle remains to be observed.
+- Live installation completed successfully. Both installed executables match the
+  checked release build, the sleep executable is root-owned, the obsolete setup
+  helper is absent, and Intel rendering and ARM translation settings are preserved.
+- [GitHub checks](https://github.com/akshay-abraham/waydroid-on-demand/actions/runs/50561011973)
+  passed for the implementation and repository layout.
 
-Remaining live checks: native-installer cutover, sustained app stability, and
+Remaining live checks: a real sleep/wake cycle, sustained app stability, and
 minimize/last-window-close behavior on the current configuration. Earlier logs
 included input timeouts, memory pressure, an Android `reboot,vold-failed` shutdown,
 and host graphics faults around resume. A redirect trigger is unconfirmed.

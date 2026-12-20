@@ -3,6 +3,10 @@ name = "waydroid-on-demand"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
+description = "Launch Waydroid applications on demand from KDE Plasma"
+license = "MIT"
+repository = "https://github.com/akshay-abraham/waydroid-on-demand"
+readme = "README.md"
 
 [dependencies]
 anyhow = "=1.0.105"
